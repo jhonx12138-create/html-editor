@@ -232,8 +232,15 @@
 
   <div class="main" id="mainArea">
     <div class="left-panel" id="leftPanel">
-      <div class="panel-header">📝 HTML 源代码</div>
-      <textarea class="code-area" id="codeTextarea" placeholder="在此粘贴 HTML 代码…" spellcheck="false"></textarea>
+      <div class="panel-header">
+        <span>📝 HTML 源代码</span>
+        <!-- 修改1：按钮增加文字标注，并保留title提示 -->
+        <button class="btn" id="uploadHtmlBtn" title="上传本地HTML文件">
+          📂 <span class="btn-label">上传文件</span>
+        </button>
+      </div>
+      <!-- 修改2：更新占位提示语 -->
+      <textarea class="code-area" id="codeTextarea" placeholder="在此粘贴 HTML 代码，或点击上方按钮上传 HTML 文件…" spellcheck="false"></textarea>
     </div>
     <div class="resizer" id="resizer"></div>
     <div class="right-panel" id="rightPanel">
@@ -250,6 +257,9 @@
   </div>
   <div class="toast-wrap" id="toastContainer"></div>
 </div>
+
+<!-- 隐藏的文件上传控件 -->
+<input type="file" id="htmlFileInput" accept=".html,.htm" style="display:none">
 
 <script>
   (function() {
@@ -275,6 +285,9 @@
     const fontSizeSelect = document.getElementById('fontSizeSelect');
     const textColorPicker = document.getElementById('textColorPicker');
     const bgColorPicker = document.getElementById('bgColorPicker');
+
+    const uploadHtmlBtn = document.getElementById('uploadHtmlBtn');
+    const htmlFileInput = document.getElementById('htmlFileInput');
 
     let panelCollapsed = false;
     let iframeEdited = false;
@@ -725,6 +738,33 @@
       });
       document.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); exportHTML(); }
+      });
+
+      // HTML 文件上传
+      uploadHtmlBtn.addEventListener('click', () => {
+        htmlFileInput.click();
+      });
+
+      htmlFileInput.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        if (elementSelectMode) {
+          toggleElementSelectMode();
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const content = e.target.result;
+          codeTextarea.value = content;
+          sourceLocked = false;
+          iframeEdited = false;
+          updateSourceLockUI();
+          renderToIframe(content);
+          htmlFileInput.value = '';
+          showToast('HTML 文件已加载', 'success');
+        };
+        reader.readAsText(file, 'UTF-8');
       });
     }
 
