@@ -97,12 +97,66 @@
     .status-dot.synced { background:var(--success); }
     .status-dot.edited { background:var(--warning); animation:pulse 1.5s infinite; }
     @keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:0.4; } }
-    select, input[type="color"] {
+    select {
       height:30px; border:1px solid var(--border); border-radius:var(--radius-sm);
       background:var(--surface-alt); color:var(--text); font-size:12px;
       padding:0 4px; outline:none; cursor:pointer;
     }
-    input[type="color"] { width:30px; padding:2px; }
+
+    /* ===== 颜色预设色板 ===== */
+    .color-picker-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .color-swatch-btn {
+      width: 26px; height: 26px; border-radius: 5px;
+      border: 2px solid var(--border); cursor: pointer;
+      transition: all var(--transition); position: relative;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .color-swatch-btn:hover { border-color: var(--accent); transform: scale(1.08); }
+    .color-swatch-btn .swatch-inner {
+      width: 18px; height: 18px; border-radius: 3px;
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+    .color-swatch-btn .swatch-checker {
+      background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 50% / 8px 8px;
+    }
+    .color-preset-dropdown {
+      position: fixed;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); box-shadow: var(--shadow-xl);
+      padding: 10px; z-index: 9999; display: none; min-width: 192px;
+    }
+    .color-preset-dropdown.open { display: block; }
+    .color-preset-grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px;
+      margin-bottom: 8px;
+    }
+    .color-preset-item {
+      width: 24px; height: 24px; border-radius: 5px;
+      border: 2px solid transparent; cursor: pointer;
+      transition: all 0.15s; display: block;
+    }
+    .color-preset-item:hover { transform: scale(1.15); border-color: var(--accent); }
+    .color-preset-item.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
+    .color-preset-custom {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 8px; border-radius: var(--radius-sm);
+      cursor: pointer; font-size: 11px; color: var(--text-secondary);
+      border: 1px solid var(--border); background: var(--surface-alt);
+      transition: all var(--transition);
+    }
+    .color-preset-custom:hover { border-color: var(--accent); color: var(--accent); }
+    .color-preset-custom input[type="color"] {
+      width: 20px; height: 20px; padding: 0; border: none; cursor: pointer;
+      border-radius: 3px; background: transparent;
+    }
+
+    /* ===== 主布局 ===== */
     .main { display:flex; flex:1; overflow:hidden; position:relative; }
     .left-panel {
       width:38%; min-width:280px; max-width:60%; display:flex; flex-direction:column;
@@ -140,19 +194,32 @@
       background:#ffffff; transition:opacity 0.15s;
     }
     @media (prefers-color-scheme: dark) { .preview-frame { background:#1a1b1e; } }
+
+    /* ===== 样式面板（可拖拽+可最小化） ===== */
     .style-panel {
-      position:absolute; top:50px; right:20px; width:300px; max-height:70vh;
+      position:absolute; top:50px; right:20px; width:320px; max-height:70vh;
       background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
       box-shadow:var(--shadow-xl); z-index:100; display:none; flex-direction:column;
       overflow:hidden; font-size:13px; backdrop-filter:blur(8px);
     }
     .style-panel.visible { display:flex; }
+    .style-panel.minimized .style-panel-body { display:none; }
+    .style-panel.minimized { width:auto; max-height:none; }
     .style-panel-header {
       display:flex; align-items:center; justify-content:space-between;
       padding:10px 12px; background:var(--surface-alt); border-bottom:1px solid var(--border);
       cursor:move; user-select:none; font-weight:600; color:var(--text);
+      gap: 4px;
     }
-    .style-panel-body { padding:12px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+    .style-panel-header .header-actions { display:flex; align-items:center; gap:2px; }
+    .style-panel-header .header-actions button {
+      width:24px; height:24px; border:none; background:transparent; cursor:pointer;
+      border-radius:var(--radius-sm); font-size:14px; color:var(--text-secondary);
+      display:inline-flex; align-items:center; justify-content:center;
+      transition: all var(--transition);
+    }
+    .style-panel-header .header-actions button:hover { background:var(--surface-alt); color:var(--text); }
+    .style-panel-body { padding:12px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; max-height:55vh; }
     .style-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
     .style-row label {
       width:55px; font-size:11px; font-weight:500; color:var(--text-secondary);
@@ -163,8 +230,62 @@
       border-radius:var(--radius-sm); background:var(--surface-alt); color:var(--text);
       font-size:12px; outline:none;
     }
-    .style-row input[type="color"] { width:40px; height:30px; padding:2px; }
     .margin-padding-group { display:grid; grid-template-columns:1fr 1fr; gap:6px; width:100%; }
+
+    /* ===== 面板内颜色预设 ===== */
+    .panel-color-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .panel-color-row label {
+      width:55px; font-size:11px; font-weight:500; color:var(--text-secondary);
+      text-align:right; flex-shrink:0;
+    }
+    .panel-color-presets {
+      display:flex; flex-wrap:wrap; gap:4px; flex:1;
+    }
+    .panel-color-presets .color-preset-item {
+      width:20px; height:20px; border-radius:4px;
+      border:2px solid transparent; cursor:pointer; transition:all 0.15s;
+    }
+    .panel-color-presets .color-preset-item:hover { transform:scale(1.15); border-color:var(--accent); }
+    .panel-color-presets .color-preset-item.active { border-color:var(--accent); }
+    .panel-color-custom {
+      display:flex; align-items:center; gap:4px; margin-top:4px;
+    }
+    .panel-color-custom input[type="color"] {
+      width:28px; height:24px; padding:1px; border:1px solid var(--border);
+      border-radius:var(--radius-sm); cursor:pointer; background:var(--surface-alt);
+    }
+    .panel-color-custom span {
+      font-size:10px; color:var(--text-tertiary);
+    }
+
+    /* ===== 快捷键帮助弹窗 ===== */
+    .shortcut-overlay {
+      position:fixed; top:0; left:0; width:100%; height:100%;
+      background:rgba(0,0,0,0.4); z-index:9998; display:none;
+      align-items:center; justify-content:center; backdrop-filter:blur(2px);
+    }
+    .shortcut-overlay.visible { display:flex; }
+    .shortcut-modal {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:var(--radius-lg); box-shadow:var(--shadow-xl);
+      padding:24px; max-width:480px; width:90%; max-height:80vh; overflow-y:auto;
+    }
+    .shortcut-modal h2 { font-size:16px; margin-bottom:16px; color:var(--text); font-weight:700; }
+    .shortcut-table { width:100%; border-collapse:collapse; }
+    .shortcut-table td { padding:6px 8px; font-size:13px; color:var(--text); border-bottom:1px solid var(--border-light); }
+    .shortcut-table td:first-child { width:140px; font-weight:500; }
+    .shortcut-table kbd {
+      display:inline-block; padding:2px 6px; border-radius:4px;
+      background:var(--surface-alt); border:1px solid var(--border);
+      font-family:var(--font-mono); font-size:11px; color:var(--text-secondary);
+    }
+    .shortcut-modal .close-btn {
+      margin-top:16px; width:100%; padding:8px; border-radius:var(--radius-sm);
+      border:1px solid var(--border); background:var(--surface-alt); color:var(--text);
+      cursor:pointer; font-size:13px; transition:all var(--transition);
+    }
+    .shortcut-modal .close-btn:hover { background:var(--accent-light); border-color:var(--accent); color:var(--accent); }
+
     .toast-wrap {
       position:fixed; top:56px; right:20px; z-index:9999; display:flex;
       flex-direction:column; gap:8px; pointer-events:none;
@@ -177,6 +298,7 @@
     }
     .toast.success { border-left:3px solid var(--success); }
     .toast.warning { border-left:3px solid var(--warning); }
+    .toast.info { border-left:3px solid var(--accent); }
     @keyframes slideIn { from{opacity:0;transform:translateX(30px);} to{opacity:1;transform:translateX(0);} }
     @media (max-width:900px) {
       .left-panel { width:45%!important; min-width:200px!important; }
@@ -204,6 +326,7 @@
         <option value="Microsoft YaHei, sans-serif">微软雅黑</option>
         <option value="SimSun, serif">宋体</option>
         <option value="SimHei, sans-serif">黑体</option>
+        <option value="'PingFang SC', sans-serif">苹方</option>
         <option value="Arial, sans-serif">Arial</option>
         <option value="Times New Roman, serif">Times New Roman</option>
         <option value="Courier New, monospace">Courier New</option>
@@ -215,10 +338,22 @@
         <option value="18">18px</option><option value="20">20px</option><option value="24">24px</option>
         <option value="28">28px</option><option value="32">32px</option><option value="40">40px</option>
       </select>
-      <span class="label-sm">文字颜色</span>
-      <input type="color" id="textColorPicker" title="文字颜色" value="#000000">
+      <!-- 文字颜色：色块按钮 + 下拉预设 -->
+      <span class="label-sm">文字色</span>
+      <div class="color-picker-wrap" id="textColorWrap">
+        <button class="color-swatch-btn" id="textColorSwatch" title="文字颜色">
+          <span class="swatch-inner" style="background:#000000"></span>
+        </button>
+        <div class="color-preset-dropdown" id="textColorDropdown"></div>
+      </div>
+      <!-- 背景色：色块按钮 + 下拉预设 -->
       <span class="label-sm">背景色</span>
-      <input type="color" id="bgColorPicker" title="文字背景色" value="#ffffff">
+      <div class="color-picker-wrap" id="bgColorWrap">
+        <button class="color-swatch-btn" id="bgColorSwatch" title="背景颜色">
+          <span class="swatch-inner swatch-checker" style="background:transparent"></span>
+        </button>
+        <div class="color-preset-dropdown" id="bgColorDropdown"></div>
+      </div>
     </div>
     <div class="tool-group">
       <button class="btn" id="selectElementBtn" title="进入选择元素模式，调整模块样式">
@@ -227,6 +362,7 @@
       <button class="btn btn-secondary" id="restoreBtn" title="恢复为源代码的原始样式">↺ 恢复源码</button>
       <button class="btn btn-secondary" id="clearBtn">清空</button>
       <button class="btn btn-primary" id="exportBtn">⬇ 导出网页</button>
+      <button class="btn-icon" id="shortcutHelpBtn" title="快捷键帮助">⌨</button>
     </div>
   </div>
 
@@ -234,12 +370,10 @@
     <div class="left-panel" id="leftPanel">
       <div class="panel-header">
         <span>📝 HTML 源代码</span>
-        <!-- 修改1：按钮增加文字标注，并保留title提示 -->
         <button class="btn" id="uploadHtmlBtn" title="上传本地HTML文件">
           📂 <span class="btn-label">上传文件</span>
         </button>
       </div>
-      <!-- 修改2：更新占位提示语 -->
       <textarea class="code-area" id="codeTextarea" placeholder="在此粘贴 HTML 代码，或点击上方按钮上传 HTML 文件…" spellcheck="false"></textarea>
     </div>
     <div class="resizer" id="resizer"></div>
@@ -249,7 +383,10 @@
       <div class="style-panel" id="stylePanel">
         <div class="style-panel-header" id="stylePanelHeader">
           <span>🎨 元素样式编辑</span>
-          <button class="btn-icon" id="closeStylePanel" style="font-size:18px;">✕</button>
+          <div class="header-actions">
+            <button id="minimizeStylePanel" title="最小化面板">─</button>
+            <button id="closeStylePanel" title="关闭面板">✕</button>
+          </div>
         </div>
         <div class="style-panel-body" id="stylePanelBody"></div>
       </div>
@@ -260,6 +397,22 @@
 
 <!-- 隐藏的文件上传控件 -->
 <input type="file" id="htmlFileInput" accept=".html,.htm" style="display:none">
+
+<!-- 快捷键帮助弹窗 -->
+<div class="shortcut-overlay" id="shortcutOverlay">
+  <div class="shortcut-modal">
+    <h2>⌨ 快捷键说明</h2>
+    <table class="shortcut-table">
+      <tr><td><kbd>Ctrl / ⌘</kbd>+<kbd>S</kbd></td><td>导出网页文件</td></tr>
+      <tr><td><kbd>Ctrl / ⌘</kbd>+<kbd>Z</kbd></td><td>撤销预览区编辑</td></tr>
+      <tr><td><kbd>Ctrl / ⌘</kbd>+<kbd>B</kbd></td><td>选中文字加粗</td></tr>
+      <tr><td><kbd>Ctrl / ⌘</kbd>+<kbd>I</kbd></td><td>选中文字斜体</td></tr>
+      <tr><td><kbd>Ctrl / ⌘</kbd>+<kbd>U</kbd></td><td>选中文字下划线</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>退出选择元素模式 / 关闭弹窗</td></tr>
+    </table>
+    <button class="close-btn" id="shortcutCloseBtn">知道了</button>
+  </div>
+</div>
 
 <script>
   (function() {
@@ -277,17 +430,25 @@
     const stylePanel = document.getElementById('stylePanel');
     const stylePanelBody = document.getElementById('stylePanelBody');
     const closeStylePanelBtn = document.getElementById('closeStylePanel');
+    const minimizeStylePanelBtn = document.getElementById('minimizeStylePanel');
     const selectElementBtn = document.getElementById('selectElementBtn');
     const boldBtn = document.getElementById('boldBtn');
     const italicBtn = document.getElementById('italicBtn');
     const underlineBtn = document.getElementById('underlineBtn');
     const fontFamilySelect = document.getElementById('fontFamilySelect');
     const fontSizeSelect = document.getElementById('fontSizeSelect');
-    const textColorPicker = document.getElementById('textColorPicker');
-    const bgColorPicker = document.getElementById('bgColorPicker');
-
     const uploadHtmlBtn = document.getElementById('uploadHtmlBtn');
     const htmlFileInput = document.getElementById('htmlFileInput');
+    const shortcutHelpBtn = document.getElementById('shortcutHelpBtn');
+    const shortcutOverlay = document.getElementById('shortcutOverlay');
+    const shortcutCloseBtn = document.getElementById('shortcutCloseBtn');
+
+    /* ===== 预设颜色（12个标准色） ===== */
+    const PRESET_COLORS = [
+      '#000000', '#FFFFFF', '#FF3B30', '#FF9500',
+      '#FFCC00', '#34C759', '#00C7BE', '#007AFF',
+      '#5856D6', '#AF52DE', '#FF2D55', '#8B572A'
+    ];
 
     let panelCollapsed = false;
     let iframeEdited = false;
@@ -296,6 +457,233 @@
     let currentSelectedElement = null;
     let debounceTimer = null;
 
+    /* ===== 撤销/重做栈 ===== */
+    let undoStack = [];
+    let redoStack = [];
+    const MAX_UNDO = 50;
+    let _undoDebounceTimer = null;
+
+    // 防抖保存：连续输入500ms内只保留一个撤销点
+    function saveUndoStateDebounced() {
+      if (_undoDebounceTimer) clearTimeout(_undoDebounceTimer);
+      _undoDebounceTimer = setTimeout(() => {
+        _saveUndoStateNow();
+        _undoDebounceTimer = null;
+      }, 500);
+    }
+
+    // 立即保存（用于样式/字体等明确的操作，不防抖）
+    function saveUndoState() {
+      if (_undoDebounceTimer) {
+        clearTimeout(_undoDebounceTimer);
+        _undoDebounceTimer = null;
+      }
+      _saveUndoStateNow();
+    }
+
+    function _saveUndoStateNow() {
+      const doc = previewFrame.contentDocument;
+      if (!doc || !doc.body) return;
+      undoStack.push(doc.body.innerHTML);
+      if (undoStack.length > MAX_UNDO) undoStack.shift();
+      redoStack = [];
+    }
+
+    function doUndo() {
+      // 先刷出待处理的防抖状态
+      if (_undoDebounceTimer) {
+        clearTimeout(_undoDebounceTimer);
+        _undoDebounceTimer = null;
+        _saveUndoStateNow();
+      }
+      if (undoStack.length === 0) { showToast('没有可撤销的操作', 'info'); return; }
+      const doc = previewFrame.contentDocument;
+      if (!doc || !doc.body) return;
+      redoStack.push(doc.body.innerHTML);
+      const prev = undoStack.pop();
+      doc.body.innerHTML = prev;
+      // 重新注入编辑能力
+      injectEditability(doc);
+      if (elementSelectMode) activateSelectionMode(doc);
+      markEdited();
+      showToast('已撤销', 'info');
+    }
+
+    function doRedo() {
+      if (redoStack.length === 0) { showToast('没有可重做的操作', 'info'); return; }
+      const doc = previewFrame.contentDocument;
+      if (!doc || !doc.body) return;
+      undoStack.push(doc.body.innerHTML);
+      const next = redoStack.pop();
+      doc.body.innerHTML = next;
+      injectEditability(doc);
+      if (elementSelectMode) activateSelectionMode(doc);
+      markEdited();
+      showToast('已重做', 'info');
+    }
+
+    /* ===== 颜色预设组件 ===== */
+    function buildColorDropdown(containerId, currentColor, onSelect, showTransparent) {
+      const dropdown = document.getElementById(containerId);
+      let html = '<div class="color-preset-grid">';
+      PRESET_COLORS.forEach(c => {
+        const active = c.toUpperCase() === currentColor.toUpperCase() ? ' active' : '';
+        html += `<span class="color-preset-item${active}" data-color="${c}" style="background:${c};${c==='#FFFFFF'?'border:1px solid #ddd;':''}"></span>`;
+      });
+      if (showTransparent) {
+        html += `<span class="color-preset-item${currentColor==='transparent'?' active':''}" data-color="transparent" style="background:repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 50% / 8px 8px;border:1px solid #ddd;" title="透明"></span>`;
+      }
+      html += '</div>';
+      html += `<div class="color-preset-custom">
+        <span>自定义</span>
+        <input type="color" value="${currentColor==='transparent'?'#ffffff':currentColor}" data-role="custom-picker">
+      </div>`;
+      dropdown.innerHTML = html;
+
+      // 绑定事件
+      dropdown.querySelectorAll('.color-preset-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const color = item.dataset.color;
+          onSelect(color);
+          closeAllColorDropdowns();
+        });
+      });
+      const customPicker = dropdown.querySelector('[data-role="custom-picker"]');
+      if (customPicker) {
+        customPicker.addEventListener('input', (e) => {
+          e.stopPropagation();
+          onSelect(e.target.value);
+        });
+        customPicker.addEventListener('click', (e) => e.stopPropagation());
+      }
+    }
+
+    function openColorDropdown(dropdown, triggerBtn) {
+      dropdown.classList.add('open');
+      dropdown.style.display = 'block';
+      dropdown.offsetHeight; // force reflow
+      const btnRect = triggerBtn.getBoundingClientRect();
+      const ddRect = dropdown.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - btnRect.bottom;
+      let top;
+      if (spaceBelow < ddRect.height + 10 && btnRect.top > ddRect.height + 10) {
+        top = btnRect.top - ddRect.height - 8;
+      } else {
+        top = btnRect.bottom + 8;
+      }
+      let left = btnRect.left + btnRect.width / 2 - ddRect.width / 2;
+      left = Math.max(8, Math.min(window.innerWidth - ddRect.width - 8, left));
+      dropdown.style.top = top + 'px';
+      dropdown.style.left = left + 'px';
+    }
+
+    function closeAllColorDropdowns() {
+      document.querySelectorAll('.color-preset-dropdown').forEach(d => {
+        d.classList.remove('open');
+        d.style.display = '';
+        d.style.top = '';
+        d.style.left = '';
+      });
+    }
+
+    // 文字颜色
+    let currentTextColor = '#000000';
+    const textColorSwatch = document.getElementById('textColorSwatch');
+    const textColorDropdown = document.getElementById('textColorDropdown');
+
+    textColorSwatch.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = textColorDropdown.classList.contains('open');
+      closeAllColorDropdowns();
+      if (!isOpen) {
+        buildColorDropdown('textColorDropdown', currentTextColor, (color) => {
+          currentTextColor = color;
+          textColorSwatch.querySelector('.swatch-inner').style.background = color === 'transparent' ? 'transparent' : color;
+          applyTextStyle({color: color === 'transparent' ? '' : color});
+        }, false);
+        openColorDropdown(textColorDropdown, textColorSwatch);
+      }
+    });
+
+    // 背景颜色
+    let currentBgColor = 'transparent';
+    const bgColorSwatch = document.getElementById('bgColorSwatch');
+    const bgColorDropdown = document.getElementById('bgColorDropdown');
+
+    bgColorSwatch.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = bgColorDropdown.classList.contains('open');
+      closeAllColorDropdowns();
+      if (!isOpen) {
+        buildColorDropdown('bgColorDropdown', currentBgColor, (color) => {
+          currentBgColor = color;
+          const inner = bgColorSwatch.querySelector('.swatch-inner');
+          if (color === 'transparent') {
+            inner.style.background = 'transparent';
+          } else {
+            inner.classList.remove('swatch-checker');
+            inner.style.background = color;
+          }
+          applyTextStyle({backgroundColor: color === 'transparent' ? '' : color});
+        }, true);
+        openColorDropdown(bgColorDropdown, bgColorSwatch);
+      }
+    });
+
+    // 点击页面其他地方关闭下拉
+    document.addEventListener('click', closeAllColorDropdowns);
+
+    /* ===== 快捷键帮助 ===== */
+    shortcutHelpBtn.addEventListener('click', () => {
+      shortcutOverlay.classList.add('visible');
+    });
+    shortcutCloseBtn.addEventListener('click', () => {
+      shortcutOverlay.classList.remove('visible');
+    });
+    shortcutOverlay.addEventListener('click', (e) => {
+      if (e.target === shortcutOverlay) shortcutOverlay.classList.remove('visible');
+    });
+
+    /* ===== 样式面板拖拽 ===== */
+    let panelDragging = false;
+    let panelDragOffset = { x: 0, y: 0 };
+    const stylePanelHeader = document.getElementById('stylePanelHeader');
+
+    stylePanelHeader.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.header-actions')) return; // 不拖拽按钮
+      panelDragging = true;
+      const rect = stylePanel.getBoundingClientRect();
+      panelDragOffset.x = e.clientX - rect.left;
+      panelDragOffset.y = e.clientY - rect.top;
+      e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!panelDragging) return;
+      const rightPanel = document.getElementById('rightPanel');
+      const parentRect = rightPanel.getBoundingClientRect();
+      let newLeft = e.clientX - parentRect.left - panelDragOffset.x;
+      let newTop = e.clientY - parentRect.top - panelDragOffset.y;
+      // 限制在右侧面板内
+      newLeft = Math.max(0, Math.min(parentRect.width - 100, newLeft));
+      newTop = Math.max(0, Math.min(parentRect.height - 40, newTop));
+      stylePanel.style.left = newLeft + 'px';
+      stylePanel.style.top = newTop + 'px';
+      stylePanel.style.right = 'auto';
+    });
+
+    document.addEventListener('mouseup', () => {
+      panelDragging = false;
+    });
+
+    /* ===== 样式面板最小化 ===== */
+    minimizeStylePanelBtn.addEventListener('click', () => {
+      stylePanel.classList.toggle('minimized');
+      minimizeStylePanelBtn.textContent = stylePanel.classList.contains('minimized') ? '□' : '─';
+    });
+
+    /* ===== 初始化 ===== */
     function init() {
       setPlaceholderIframe();
       bindEvents();
@@ -317,6 +705,8 @@
       iframeEdited = false;
       sourceLocked = false;
       updateSourceLockUI();
+      undoStack = [];
+      redoStack = [];
       if (!html || html.trim().length === 0) {
         setPlaceholderIframe();
         updateStatus('synced');
@@ -376,11 +766,30 @@
         }
       }, true);
       body.addEventListener('input', function(e) {
-        if (e.target.isContentEditable) markEdited();
+        if (e.target.isContentEditable) { saveUndoStateDebounced(); markEdited(); }
       });
       body.addEventListener('blur', function(e) {
         if (e.target.isContentEditable) markEdited();
       }, true);
+
+      // iframe 内快捷键转发到父页面（先移除旧监听器，防止累加）
+      if (doc._editorKeydownHandler) doc.removeEventListener('keydown', doc._editorKeydownHandler);
+      doc._editorKeydownHandler = function onIframeKey(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+          e.preventDefault();
+          e.stopPropagation();
+          window.parent.postMessage({ type: 'editor-export' }, '*');
+        } else if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.parent.postMessage({ type: 'editor-undo' }, '*');
+        } else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.parent.postMessage({ type: 'editor-redo' }, '*');
+        }
+      };
+      doc.addEventListener('keydown', doc._editorKeydownHandler);
     }
 
     function markEdited() {
@@ -389,11 +798,12 @@
         sourceLocked = true;
         updateSourceLockUI();
         updateStatus('edited');
-        hintText.textContent = '✏️ 预览已编辑 · 请导出保存';
+        hintText.textContent = '✏️ 预览已编辑 · Ctrl+Z 撤销 · Ctrl+S 导出';
       }
     }
 
     function handleImageReplace(img, doc) {
+      saveUndoState();
       const input = doc.createElement('input');
       input.type = 'file';
       input.accept = 'image/*';
@@ -429,23 +839,31 @@
         showToast('请先选中文字', 'warning');
         return;
       }
+      saveUndoState();
       const range = sel.getRangeAt(0);
       const span = doc.createElement('span');
       Object.assign(span.style, styleObj);
+      let newRange;
       try {
         range.surroundContents(span);
+        newRange = doc.createRange();
+        newRange.selectNodeContents(span);
       } catch (e) {
         const fragment = range.extractContents();
         span.appendChild(fragment);
         range.insertNode(span);
+        newRange = doc.createRange();
+        newRange.selectNodeContents(span);
       }
       sel.removeAllRanges();
+      sel.addRange(newRange);
       markEdited();
     }
 
     function execFormat(command, value = null) {
       const doc = previewFrame.contentDocument;
       if (!doc) return;
+      saveUndoState();
       doc.body.focus();
       doc.execCommand('styleWithCSS', false, 'true');
       doc.execCommand(command, false, value);
@@ -513,13 +931,31 @@
       showStylePanel(el);
     }
 
+    /* ===== 样式面板：含颜色预设 ===== */
     function showStylePanel(el) {
       const style = window.getComputedStyle(el);
+      const currentBgHex = rgbToHex(style.backgroundColor);
+      const currentTextHex = rgbToHex(style.color);
+
       const bodyHTML = `
         <div class="style-row"><label>宽度</label><input id="styleWidth" value="${parseInt(style.width)||''}" placeholder="auto"></div>
         <div class="style-row"><label>高度</label><input id="styleHeight" value="${parseInt(style.height)||''}" placeholder="auto"></div>
-        <div class="style-row"><label>背景色</label><input type="color" id="styleBgColor" value="${rgbToHex(style.backgroundColor)}"></div>
-        <div class="style-row"><label>文字颜色</label><input type="color" id="styleTextColor" value="${rgbToHex(style.color)}"></div>
+        <div class="panel-color-row">
+          <label>背景色</label>
+          <div class="panel-color-presets" id="panelBgPresets"></div>
+        </div>
+        <div class="panel-color-custom">
+          <input type="color" id="styleBgColor" value="${currentBgHex}">
+          <span>自定义背景色</span>
+        </div>
+        <div class="panel-color-row">
+          <label>文字色</label>
+          <div class="panel-color-presets" id="panelTextPresets"></div>
+        </div>
+        <div class="panel-color-custom">
+          <input type="color" id="styleTextColor" value="${currentTextHex}">
+          <span>自定义文字色</span>
+        </div>
         <div class="style-row"><label>字号</label><input id="styleFontSize" value="${parseInt(style.fontSize)||''}" placeholder="inherit"></div>
         <div class="style-row"><label>定位</label><select id="stylePosition">
           <option value="static" ${style.position==='static'?'selected':''}>静态定位</option>
@@ -545,12 +981,58 @@
         </div>
       `;
       stylePanelBody.innerHTML = bodyHTML;
+
+      // 构建面板内颜色预设
+      buildPanelColorPresets('panelBgPresets', currentBgHex, (color) => {
+        el.style.backgroundColor = color;
+        document.getElementById('styleBgColor').value = color === 'transparent' ? '#ffffff' : color;
+        markEdited();
+      }, true);
+
+      buildPanelColorPresets('panelTextPresets', currentTextHex, (color) => {
+        el.style.color = color;
+        document.getElementById('styleTextColor').value = color === 'transparent' ? '#ffffff' : color;
+        markEdited();
+      }, false);
+
+      // 确保面板不是最小化状态
+      stylePanel.classList.remove('minimized');
+      minimizeStylePanelBtn.textContent = '─';
       stylePanel.classList.add('visible');
+
+      // 重置拖拽位置
+      stylePanel.style.left = '';
+      stylePanel.style.top = '';
+      stylePanel.style.right = '20px';
+
       bindStyleInputs(el);
+    }
+
+    function buildPanelColorPresets(containerId, currentColor, onSelect, showTransparent) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      let html = '';
+      PRESET_COLORS.forEach(c => {
+        const active = c.toUpperCase() === currentColor.toUpperCase() ? ' active' : '';
+        html += `<span class="color-preset-item${active}" data-color="${c}" style="background:${c};${c==='#FFFFFF'?'border:1px solid #ddd;':''}"></span>`;
+      });
+      if (showTransparent) {
+        html += `<span class="color-preset-item${currentColor==='transparent'?' active':''}" data-color="transparent" style="background:repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 50% / 8px 8px;border:1px solid #ddd;" title="透明"></span>`;
+      }
+      container.innerHTML = html;
+      container.querySelectorAll('.color-preset-item').forEach(item => {
+        item.addEventListener('click', () => {
+          // 更新选中状态
+          container.querySelectorAll('.color-preset-item').forEach(i => i.classList.remove('active'));
+          item.classList.add('active');
+          onSelect(item.dataset.color);
+        });
+      });
     }
 
     function hideStylePanel() {
       stylePanel.classList.remove('visible');
+      stylePanel.classList.remove('minimized');
       if (currentSelectedElement) {
         currentSelectedElement.classList.remove('editor-selected');
         currentSelectedElement = null;
@@ -609,10 +1091,17 @@
       const year = now.getFullYear();
       const month = String(now.getMonth() + 1).padStart(2, '0');
       const day = String(now.getDate()).padStart(2, '0');
-      return `${year}-${month}-${day}`;
+      const hour = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      return `${year}-${month}-${day}_${hour}${min}`;
     }
 
+    let _lastExportTime = 0;
     function exportHTML() {
+      const now = Date.now();
+      if (now - _lastExportTime < 800) return; // 800ms 内不重复导出
+      _lastExportTime = now;
+
       const doc = previewFrame.contentDocument;
       if (!doc || !doc.body) return;
 
@@ -639,16 +1128,22 @@
       }
       const html = '<!DOCTYPE html>\n' + clone.outerHTML;
       const blob = new Blob([html], {type: 'text/html;charset=UTF-8'});
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = fileName;
+      a.style.display = 'none';
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(a.href);
+      document.body.removeChild(a);
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch(e) {} }, 1000);
       iframeEdited = false;
       sourceLocked = false;
       updateSourceLockUI();
       updateStatus('synced');
       hintText.textContent = '点击文本可编辑 · 点击图片可替换';
+      undoStack = [];
+      redoStack = [];
       showToast(`导出成功：${fileName}`, 'success');
     }
 
@@ -667,6 +1162,8 @@
       setPlaceholderIframe();
       updateStatus('synced');
       hintText.textContent = '点击文本可编辑 · 点击图片可替换';
+      undoStack = [];
+      redoStack = [];
     }
 
     function showToast(msg, type='info') {
@@ -674,7 +1171,7 @@
       toast.className = `toast ${type}`;
       toast.textContent = msg;
       document.getElementById('toastContainer').appendChild(toast);
-      setTimeout(() => toast.remove(), 2200);
+      setTimeout(() => toast.remove(), 2500);
     }
 
     function updateToggleButton() {
@@ -693,11 +1190,47 @@
     }
 
     function bindEvents() {
+      // 监听 iframe 内发来的快捷键消息（Mac Command 键在 iframe 内焦点时）
+      window.addEventListener('message', (e) => {
+        if (!e.data || typeof e.data !== 'object') return;
+        if (e.data.type === 'editor-export') exportHTML();
+        else if (e.data.type === 'editor-undo') doUndo();
+        else if (e.data.type === 'editor-redo') doRedo();
+      });
+
+      // 代码输入 → 预览
       codeTextarea.addEventListener('input', () => {
         if (sourceLocked) return;
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => renderToIframe(codeTextarea.value), 300);
       });
+
+      // Tab 键缩进 + Shift+Tab 反缩进
+      codeTextarea.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const start = codeTextarea.selectionStart;
+          const end = codeTextarea.selectionEnd;
+
+          if (e.shiftKey) {
+            // Shift+Tab: 减少缩进
+            const lineStart = codeTextarea.value.lastIndexOf('\n', start - 1) + 1;
+            const lineText = codeTextarea.value.substring(lineStart, end);
+            if (lineText.startsWith('  ')) {
+              codeTextarea.value = codeTextarea.value.substring(0, lineStart) + lineText.substring(2) + codeTextarea.value.substring(end);
+              codeTextarea.selectionStart = Math.max(lineStart, start - 2);
+              codeTextarea.selectionEnd = Math.max(lineStart, end - 2);
+            }
+          } else {
+            // Tab: 插入2空格
+            codeTextarea.value = codeTextarea.value.substring(0, start) + '  ' + codeTextarea.value.substring(end);
+            codeTextarea.selectionStart = codeTextarea.selectionEnd = start + 2;
+          }
+          // 触发预览更新
+          codeTextarea.dispatchEvent(new Event('input'));
+        }
+      });
+
       togglePanelBtn.addEventListener('click', togglePanel);
       exportBtn.addEventListener('click', exportHTML);
       clearBtn.addEventListener('click', clearAll);
@@ -716,8 +1249,7 @@
       fontSizeSelect.addEventListener('change', (e) => {
         if (e.target.value) applyTextStyle({fontSize: e.target.value + 'px'});
       });
-      textColorPicker.addEventListener('input', (e) => applyTextStyle({color: e.target.value}));
-      bgColorPicker.addEventListener('input', (e) => applyTextStyle({backgroundColor: e.target.value}));
+
       resizer.addEventListener('mousedown', (e) => {
         e.preventDefault();
         resizer.classList.add('active');
@@ -736,8 +1268,38 @@
         document.addEventListener('mousemove', onMove);
         document.addEventListener('mouseup', onUp);
       });
+
+      // 全局快捷键
       document.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); exportHTML(); }
+        // Ctrl+S 导出
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+          e.preventDefault();
+          exportHTML();
+        }
+        // Ctrl+Z 撤销
+        if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+          // 只在预览区有焦点或已有编辑时生效
+          if (iframeEdited || undoStack.length > 0) {
+            e.preventDefault();
+            doUndo();
+          }
+        }
+        // Ctrl+Y 或 Ctrl+Shift+Z 重做
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) {
+          if (redoStack.length > 0) {
+            e.preventDefault();
+            doRedo();
+          }
+        }
+        // Esc 关闭弹窗/退出选择模式
+        if (e.key === 'Escape') {
+          if (shortcutOverlay.classList.contains('visible')) {
+            shortcutOverlay.classList.remove('visible');
+          } else if (elementSelectMode) {
+            toggleElementSelectMode();
+          }
+          closeAllColorDropdowns();
+        }
       });
 
       // HTML 文件上传
